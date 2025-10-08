@@ -1,0 +1,16 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Employee_Management_System_Core.DTO.CityDTO
+{
+    public class CityResponse
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; }
+        public Guid CountryId { get; set; }
+        public string CountryName { get; set; }
+    }
+}
