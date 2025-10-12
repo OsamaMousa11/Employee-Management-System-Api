@@ -14,10 +14,10 @@ namespace Employee_Management_System_Core.ServiceContract
 {
     public interface ITwonService
     {
-        Task<GeneralDepartmentResponse> CreateTwonAsync(TwonAddRequest? request);
-        Task<GeneralDepartmentResponse?> GetTwonByIdAsync(Guid id);
-        Task<List<GeneralDepartmentResponse>> GetAllTwonsAsync();
-        Task<GeneralDepartmentResponse> UpdateTwonAsync(TwonUpdateRequest? Updaterequest);
+        Task<TwonResponse> CreateTwonAsync(TwonAddRequest? request);
+        Task<TwonResponse?> GetTwonByIdAsync(Guid id);
+        Task<List<TwonResponse>> GetAllTwonsAsync();
+        Task<TwonResponse> UpdateTwonAsync(TwonUpdateRequest? Updaterequest);
         Task<bool> DeleteTwonAsync(Guid id);
     }
 }

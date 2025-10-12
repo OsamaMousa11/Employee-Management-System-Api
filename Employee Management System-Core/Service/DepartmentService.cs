@@ -26,6 +26,7 @@ namespace Employee_Management_System_Core.Service
             ValidationHelper.ValidateModel(request);
 
             var DepartmentEntity = _mapper.Map<Department>(request);
+            DepartmentEntity.Id = Guid.NewGuid();
             var CreatedDepartment = await _departmentRepository.CreateAsync(DepartmentEntity);
             return _mapper.Map<DepartmentResponse>(CreatedDepartment);
         }

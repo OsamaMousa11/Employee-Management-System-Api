@@ -33,6 +33,7 @@ namespace Employee_Management_System_Core.Service
             ValidationHelper.ValidateModel(request);
 
             var GeneralDepartmentEntity = _mapper.Map<GeneralDepartment>(request);
+            GeneralDepartmentEntity.Id = Guid.NewGuid();
             var CreatedGeneralDepartment = await _generalDepartmentRepository.CreateAsync(GeneralDepartmentEntity);
             return _mapper.Map<GeneralDepartmentResponse>(CreatedGeneralDepartment);
         }

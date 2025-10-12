@@ -1,7 +1,6 @@
 ﻿using AutoMapper;
 using Employee_Management_System_Core.Domain.Entites;
-using Employee_Management_System_Core.DTO.CountryDto;
-using Employee_Management_System_Core.DTO.CountryDTO;
+
 using Employee_Management_System_Core.DTO.GeneralDepartmentDTO;
 using System;
 using System.Collections.Generic;

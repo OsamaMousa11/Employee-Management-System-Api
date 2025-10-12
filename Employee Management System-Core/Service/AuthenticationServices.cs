@@ -6,11 +6,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
-
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-
 
 namespace Employee_Management_System_Core.Service
 {
@@ -20,12 +18,6 @@ namespace Employee_Management_System_Core.Service
         private readonly RoleManager<ApplicationRole> _roleManager;
         private readonly JwtDTO _jwt;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="AuthenticationServices"/> class.
-        /// </summary>
-        /// <param name="userManager">User manager for handling user-related operations.</param>
-        /// <param name="roleManager">Role manager for handling role-related operations.</param>
-        /// <param name="jwt">JWT configuration options.</param>
         public AuthenticationServices(UserManager<ApplicationUser> userManager,
                                       RoleManager<ApplicationRole> roleManager,
                                       IOptions<JwtDTO> jwt)
@@ -35,11 +27,8 @@ namespace Employee_Management_System_Core.Service
             _jwt = jwt.Value;
         }
 
-        /// <summary>
-        /// Registers a new user with the provided registration details.
-        /// </summary>
-        /// <param name="registerDTO">Data transfer object containing the user's registration details.</param>
-        /// <returns>An <see cref="AuthenticationResponse"/> containing the result of the registration process.</returns>
+        // ========================= Authentication ============================= //
+
         public async Task<AuthenticationResponse> RegisterAsync(RegisterDTO registerDTO)
         {
             if (await _userManager.FindByEmailAsync(registerDTO.Email) != null)
@@ -64,41 +53,106 @@ namespace Employee_Management_System_Core.Service
             if (!string.IsNullOrEmpty(addRoleResult))
                 return new AuthenticationResponse { Message = addRoleResult };
 
+            var authenticationUser = await GenerateJwtToken(user);
+            var newRefreshToken = GenerateRefreshToken();
+
+            authenticationUser.RefreshToken = newRefreshToken.Token;
+            authenticationUser.RefreshTokenExpiration = newRefreshToken.ExpiredOn;
+
+            user.RefreshTokens.Add(newRefreshToken);
+            await _userManager.UpdateAsync(user);
+
+            return authenticationUser;
+        }
+
+        public async Task<AuthenticationResponse> LoginAsync(LoginDTO loginDTO)
+        {
+            var user = await _userManager.FindByNameAsync(loginDTO.UserName);
+
+            if (user is null || !await _userManager.CheckPasswordAsync(user, loginDTO.Password))
+                return new AuthenticationResponse { Message = "Email or Password is incorrect!" };
 
             var authenticationUser = await GenerateJwtToken(user);
 
             if (user.RefreshTokens.Any(x => x.IsActive))
             {
-                var activeRefreshToken = user.RefreshTokens.FirstOrDefault(x => x.IsActive);
-
+                var activeRefreshToken = user.RefreshTokens.First(x => x.IsActive);
                 authenticationUser.RefreshToken = activeRefreshToken.Token;
                 authenticationUser.RefreshTokenExpiration = activeRefreshToken.ExpiredOn;
             }
             else
             {
                 var newRefreshToken = GenerateRefreshToken();
-
                 authenticationUser.RefreshToken = newRefreshToken.Token;
                 authenticationUser.RefreshTokenExpiration = newRefreshToken.ExpiredOn;
                 user.RefreshTokens.Add(newRefreshToken);
                 await _userManager.UpdateAsync(user);
             }
+
             return authenticationUser;
         }
 
-        /// <summary>
-        /// Generates a JWT token for the specified user.
-        /// </summary>
-        /// <param name="user">The user for whom the token is being generated.</param>
-        /// <returns>An <see cref="AuthenticationResponse"/> containing the JWT token and associated information.</returns>
-        public async Task<AuthenticationResponse> GenerateJwtToken(ApplicationUser user)
+        public async Task<AuthenticationResponse> RefreshTokenAsync(string token)
+        {
+            var user = _userManager.Users.SingleOrDefault(x => x.RefreshTokens.Any(rt => rt.Token == token));
+            if (user == null)
+                return new AuthenticationResponse { Message = "Invalid token" };
+
+            var refreshToken = user.RefreshTokens.Single(rt => rt.Token == token);
+            if (!refreshToken.IsActive)
+                return new AuthenticationResponse { Message = "Inactive token" };
+
+            refreshToken.RevokedOn = DateTime.UtcNow;
+            var newRefreshToken = GenerateRefreshToken();
+            user.RefreshTokens.Add(newRefreshToken);
+            await _userManager.UpdateAsync(user);
+
+            var authenticationUser = await GenerateJwtToken(user);
+            authenticationUser.RefreshToken = newRefreshToken.Token;
+            authenticationUser.RefreshTokenExpiration = newRefreshToken.ExpiredOn;
+
+            return authenticationUser;
+        }
+
+        public async Task<bool> RevokeTokenAsync(string token)
+        {
+            var user = _userManager.Users.SingleOrDefault(x => x.RefreshTokens.Any(rt => rt.Token == token));
+            if (user == null)
+                return false;
+
+            var refreshToken = user.RefreshTokens.Single(rt => rt.Token == token);
+            if (!refreshToken.IsActive)
+                return false;
+
+            refreshToken.RevokedOn = DateTime.UtcNow;
+            await _userManager.UpdateAsync(user);
+            return true;
+        }
+
+        private AuthenticationResponse CreateErrorResponse(IEnumerable<IdentityError> errors)
+        {
+            var errorMessages = string.Join(", ", errors.Select(e => e.Description));
+            return new AuthenticationResponse { Message = errorMessages };
+        }
+
+        private RefreshToken GenerateRefreshToken()
+        {
+            byte[] bytes = new byte[64];
+            RandomNumberGenerator.Fill(bytes);
+            return new RefreshToken()
+            {
+                CreatedOn = DateTime.UtcNow,
+                ExpiredOn = DateTime.UtcNow.AddDays(10),
+                Token = Convert.ToBase64String(bytes)
+            };
+        }
+
+        private async Task<AuthenticationResponse> GenerateJwtToken(ApplicationUser user)
         {
             var userClaims = await _userManager.GetClaimsAsync(user);
             var roles = await _userManager.GetRolesAsync(user);
-            var roleClaims = new List<Claim>();
 
-            foreach (var role in roles)
-                roleClaims.Add(new Claim("roles", role));
+            var roleClaims = roles.Select(role => new Claim("roles", role)).ToList();
 
             var claims = new[]
             {
@@ -132,11 +186,8 @@ namespace Employee_Management_System_Core.Service
             };
         }
 
-        /// <summary>
-        /// Adds a role to a user based on the provided role and user information.
-        /// </summary>
-        /// <param name="model">The data transfer object containing the role name and user ID.</param>
-        /// <returns>A string message indicating the result of the operation, or null if successful.</returns>
+        // ========================= Role Management ============================= //
+
         public async Task<string> AddRoleToUserAsync(AddRoleDTO model)
         {
             var role = await _roleManager.FindByNameAsync(model.RoleName);
@@ -155,134 +206,100 @@ namespace Employee_Management_System_Core.Service
                 return "User is already assigned to this role.";
 
             var addRoleResult = await _userManager.AddToRoleAsync(user, model.RoleName);
-            if (!addRoleResult.Succeeded)
-                return string.Join(", ", addRoleResult.Errors.Select(e => e.Description));
-
-            return null;
+            return addRoleResult.Succeeded ? null : string.Join(", ", addRoleResult.Errors.Select(e => e.Description));
         }
 
-        /// <summary>
-        /// Logs in a user with the provided credentials.
-        /// </summary>
-        /// <param name="loginDTO">Data transfer object containing the user's login credentials.</param>
-        /// <returns>An <see cref="AuthenticationResponse"/> containing the result of the login process.</returns>
-        public async Task<AuthenticationResponse> LoginAsync(LoginDTO loginDTO)
+        public async Task<IEnumerable<ApplicationRole>> GetAllRolesAsync()
         {
-            var user = await _userManager.FindByNameAsync(loginDTO.UserName);
-
-            if (user is null || !await _userManager.CheckPasswordAsync(user, loginDTO.Password))
-            {
-                return new AuthenticationResponse() { Message = "Email or Password is incorrect!" };
-            }
-
-            var authenticationUser = await GenerateJwtToken(user);
-
-            if (user.RefreshTokens.Any(x => x.IsActive))
-            {
-                var activeRefreshToken = user.RefreshTokens.FirstOrDefault(x => x.IsActive);
-
-                authenticationUser.RefreshToken = activeRefreshToken.Token;
-                authenticationUser.RefreshTokenExpiration = activeRefreshToken.ExpiredOn;
-            }
-            else
-            {
-                var newRefreshToken = GenerateRefreshToken();
-
-                authenticationUser.RefreshToken = newRefreshToken.Token;
-                authenticationUser.RefreshTokenExpiration = newRefreshToken.ExpiredOn;
-                user.RefreshTokens.Add(newRefreshToken);
-                await _userManager.UpdateAsync(user);
-            }
-            return authenticationUser;
+            return _roleManager.Roles.ToList();
         }
 
-        /// <summary>
-        /// Creates an error response based on a collection of identity errors.
-        /// </summary>
-        /// <param name="errors">The collection of identity errors.</param>
-        /// <returns>An <see cref="AuthenticationResponse"/> containing the error messages.</returns>
-        private AuthenticationResponse CreateErrorResponse(IEnumerable<IdentityError> errors)
+        public async Task<string> DeleteRoleAsync(string roleName)
         {
-            var errorMessages = string.Join(", ", errors.Select(e => e.Description));
-            return new AuthenticationResponse { Message = errorMessages };
+            var role = await _roleManager.FindByNameAsync(roleName);
+            if (role == null)
+                return "Role not found";
+
+            var result = await _roleManager.DeleteAsync(role);
+            return result.Succeeded ? "Role deleted successfully"
+                                    : string.Join(", ", result.Errors.Select(e => e.Description));
         }
 
-        /// <summary>
-        /// Generates a new refresh token.
-        /// </summary>
-        /// <returns>A <see cref="RefreshToken"/> containing the new refresh token.</returns>
-        private RefreshToken GenerateRefreshToken()
+        // ========================= User Management ============================= //
+
+        public async Task<IEnumerable<ApplicationUser>> GetAllUsersAsync()
         {
-            byte[] bytes = new byte[64];
-            RandomNumberGenerator.Fill(bytes);
-            return new RefreshToken()
-            {
-                CreatedOn = DateTime.UtcNow,
-                ExpiredOn = DateTime.UtcNow.AddDays(10),
-                Token = Convert.ToBase64String(bytes)
-            };
+            return _userManager.Users.ToList();
         }
 
-        /// <summary>
-        /// Refreshes the JWT token using a provided refresh token.
-        /// </summary>
-        /// <param name="token">The refresh token to use for generating a new JWT token.</param>
-        /// <returns>An <see cref="AuthenticationResponse"/> containing the new JWT token and associated information.</returns>
-        public async Task<AuthenticationResponse> RefreshTokenAsync(string token)
+        public async Task<ApplicationUser?> GetUserByIdAsync(string id)
         {
-            var user = _userManager.Users
-                 .SingleOrDefault(x => x.RefreshTokens.Any(rt => rt.Token == token));
+            return await _userManager.FindByIdAsync(id);
+        }
 
+        public async Task<string> UpdateUserAsync(UpdateUserDTO dto)
+        {
+            var user = await _userManager.FindByIdAsync(dto.Id);
             if (user == null)
+                return "User not found!";
+
+        
+            if (!string.IsNullOrEmpty(dto.Email) && dto.Email != user.Email)
             {
-                return new AuthenticationResponse() { Message = "Invalid token" };
+                if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(dto.Email))
+                    return "Invalid email format!";
+
+                var existingEmailUser = await _userManager.FindByEmailAsync(dto.Email);
+                if (existingEmailUser != null && existingEmailUser.Id != user.Id)
+                    return "Email is already registered!";
             }
 
-            var refreshToken = user.RefreshTokens.Single(rt => rt.Token == token);
-
-            if (!refreshToken.IsActive)
+         
+            if (!string.IsNullOrEmpty(dto.UserName) && dto.UserName != user.UserName)
             {
-                return new AuthenticationResponse() { Message = "Inactive token" };
+                var existingUserName = await _userManager.FindByNameAsync(dto.UserName);
+                if (existingUserName != null && existingUserName.Id != user.Id)
+                    return "Username is already registered!";
             }
 
-            refreshToken.RevokedOn = DateTime.UtcNow;
+           
+            if (!string.IsNullOrEmpty(dto.NewPassword))
+            {
+                var passwordValidator = new PasswordValidator<ApplicationUser>();
+                var passwordValidation = await passwordValidator.ValidateAsync(_userManager, user, dto.NewPassword);
 
-            var newRefreshToken = GenerateRefreshToken();
-            user.RefreshTokens.Add(newRefreshToken);
+                if (!passwordValidation.Succeeded)
+                    return string.Join(", ", passwordValidation.Errors.Select(e => e.Description));
 
-            await _userManager.UpdateAsync(user);
+              
+                var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+                var resetResult = await _userManager.ResetPasswordAsync(user, token, dto.NewPassword);
+                if (!resetResult.Succeeded)
+                    return string.Join(", ", resetResult.Errors.Select(e => e.Description));
+            }
 
-            var authenticationUser = await GenerateJwtToken(user);
 
-            authenticationUser.RefreshToken = newRefreshToken.Token;
-            authenticationUser.RefreshTokenExpiration = newRefreshToken.ExpiredOn;
+            user.Email = dto.Email ?? user.Email;
+            user.UserName = dto.UserName ?? user.UserName;
+            user.PhoneNumber = dto.PhoneNumber ?? user.PhoneNumber;
 
-            return authenticationUser;
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+                return string.Join(", ", result.Errors.Select(e => e.Description));
+
+            return "User updated successfully";
         }
 
-        /// <summary>
-        /// Revokes a refresh token, making it inactive.
-        /// </summary>
-        /// <param name="token">The refresh token to revoke.</param>
-        /// <returns>A boolean indicating whether the token was successfully revoked.</returns>
-        public async Task<bool> RevokeTokenAsync(string token)
+
+        public async Task<string> DeleteUserAsync(string id)
         {
-            var user = _userManager.Users
-                .SingleOrDefault(x => x.RefreshTokens.Any(x => x.Token == token));
-
+            var user = await _userManager.FindByIdAsync(id);
             if (user == null)
-                return false;
+                return "User not found";
 
-            var refreshToken = user.RefreshTokens.Single(x => x.Token == token);
-
-            if (!refreshToken.IsActive)
-                return false;
-
-            refreshToken.RevokedOn = DateTime.UtcNow;
-            await _userManager.UpdateAsync(user);
-
-            return true;
+            var result = await _userManager.DeleteAsync(user);
+            return result.Succeeded ? "User deleted successfully"
+                                    : string.Join(", ", result.Errors.Select(e => e.Description));
         }
     }
 }
-

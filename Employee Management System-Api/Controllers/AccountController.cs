@@ -16,102 +16,28 @@ namespace Employee_Management_System_Api.Controllers
         private readonly IMailingService _mailingService;
         private readonly UserManager<ApplicationUser> _userManager;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="AccountController"/> class.
-        /// </summary>
-        /// <param name="authenticationServices">The authentication services.</param>
-        public AccountController(IAuthenticationServices authenticationServices, IMailingService mailingService, UserManager<ApplicationUser> userManager)
+        public AccountController(
+            IAuthenticationServices authenticationServices,
+            IMailingService mailingService,
+            UserManager<ApplicationUser> userManager)
         {
             _authenticationServices = authenticationServices;
             _mailingService = mailingService;
             _userManager = userManager;
         }
 
-        /// <summary>
-        /// Registers a new user.
-        /// </summary>
-        /// <param name="registerDTO">The registration data transfer object containing user details.</param>
-        /// <returns>An <see cref="ActionResult"/> containing the authentication response.</returns>
+        // ============================================================
+        // 🔹 SECTION 1 : Authentication (Register / Login)
+        // ============================================================
+
         [HttpPost("register")]
-        public async Task<ActionResult<AuthenticationResponse>> RegisterAsync([FromBody] RegisterDTO registerDTO)
-        {
-            if (!ModelState.IsValid)
-            {
-                var errors = string.Join("|", ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
-                return BadRequest(errors);
-            }
-
-            var result = await _authenticationServices.RegisterAsync(registerDTO);
-            if (!result.IsAuthenticated)
-                return Problem(result.Message);
-
-            if (!string.IsNullOrEmpty(result.RefreshToken))
-            {
-                SetRefreshToken(result.RefreshToken, result.RefreshTokenExpiration);
-            }
-
-            return Ok(result);
-        }
-
-
-        /// <summary>
-        /// Logs in an existing user.
-        /// </summary>
-        /// <param name="loginDTO">The login data transfer object containing user credentials.</param>
-        /// <returns>An <see cref="ActionResult"/> containing the authentication response.</returns>
-        [HttpPost("login")]
-        public async Task<ActionResult<AuthenticationResponse>> LoginAsync([FromBody] LoginDTO loginDTO)
-        {
-            if (!ModelState.IsValid)
-            {
-                var errors = string.Join("|", ModelState.Values.SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
-                return BadRequest(errors);
-            }
-
-            var result = await _authenticationServices.LoginAsync(loginDTO);
-            if (!result.IsAuthenticated)
-                return Problem(result.Message);
-
-            // Only set the refresh token if it is not null or empty
-            if (!string.IsNullOrEmpty(result.RefreshToken))
-            {
-                SetRefreshToken(result.RefreshToken, result.RefreshTokenExpiration);
-            }
-            return Ok(result);
-        }
-
-
-        /// <summary>
-        /// Adds a role to an existing user.
-        /// </summary>
-        /// <param name="model">The data transfer object containing role and user information.</param>
-        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation.</returns>
-        [HttpPost("addrole")]
-        public async Task<IActionResult> AddRoleAsync([FromBody] AddRoleDTO model)
+        public async Task<IActionResult> Register([FromBody] RegisterDTO dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var result = await _authenticationServices.AddRoleToUserAsync(model);
+            var result = await _authenticationServices.RegisterAsync(dto);
 
-            if (!string.IsNullOrEmpty(result))
-                return BadRequest(result);
-
-            return Ok(model);
-        }
-
-        /// <summary>
-        /// Refreshes the JWT token using a valid refresh token.
-        /// </summary>
-        /// <returns>An <see cref="IActionResult"/> containing the new authentication response.</returns>
-        [HttpGet("refreshtoken")]
-        public async Task<IActionResult> RefreshToken()
-        {
-            var refreshToken = Request.Cookies["refreshToken"];
-            if (string.IsNullOrEmpty(refreshToken))
-                return BadRequest("Refresh token is missing or invalid.");
-
-            var result = await _authenticationServices.RefreshTokenAsync(refreshToken);
             if (!result.IsAuthenticated)
                 return BadRequest(result.Message);
 
@@ -119,94 +45,203 @@ namespace Employee_Management_System_Api.Controllers
             return Ok(result);
         }
 
-        /// <summary>
-        /// Revokes a specific refresh token or the one stored in the request cookies.
-        /// </summary>
-        /// <param name="revokTokenDTO">The data transfer object containing the token to revoke.</param>
-        /// <returns>An <see cref="IActionResult"/> indicating the result of the revocation.</returns>
-        [HttpPost("revokeToken")]
-        public async Task<IActionResult> RevokeToken([FromBody] RevokTokenDTO revokTokenDTO)
-        {
-            var token = revokTokenDTO.Token ?? Request.Cookies["refreshToken"];
-
-            if (string.IsNullOrEmpty(token))
-                return BadRequest("Token is required!");
-
-            var result = await _authenticationServices.RevokeTokenAsync(token);
-
-            if (!result)
-                return BadRequest("Invalid token");
-
-            return Ok();
-        }
-        /// <summary>
-        /// Initiates the forgot password process by generating a reset token and sending it to the user's email.
-        /// </summary>
-        /// <param name="forgotPassword">The data transfer object containing the user's email and client URI.</param>
-        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation. Returns 200 OK if the email is sent successfully, otherwise returns 400 BadRequest.</returns>
-        [HttpPost("forgotPassword")]
-        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDTO forgotPassword)
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] LoginDTO dto)
         {
             if (!ModelState.IsValid)
-                return BadRequest();
+                return BadRequest(ModelState);
 
-            var user = await _userManager.FindByEmailAsync(forgotPassword.Email!);
+            var result = await _authenticationServices.LoginAsync(dto);
+
+            if (!result.IsAuthenticated)
+                return BadRequest(result.Message);
+
+            SetRefreshToken(result.RefreshToken, result.RefreshTokenExpiration);
+            return Ok(result);
+        }
+
+        // ============================================================
+        // 🔹 SECTION 2 : Refresh / Revoke Token
+        // ============================================================
+
+        [HttpGet("refresh-token")]
+        public async Task<IActionResult> RefreshToken()
+        {
+            var token = Request.Cookies["refreshToken"];
+            if (string.IsNullOrEmpty(token))
+                return BadRequest("Refresh token not found");
+
+            var result = await _authenticationServices.RefreshTokenAsync(token);
+            if (!result.IsAuthenticated)
+                return BadRequest(result.Message);
+
+            SetRefreshToken(result.RefreshToken, result.RefreshTokenExpiration);
+            return Ok(result);
+        }
+
+        [HttpPost("revoke-token")]
+        public async Task<IActionResult> RevokeToken([FromBody] RevokTokenDTO model)
+        {
+            var token = model.Token ?? Request.Cookies["refreshToken"];
+            if (string.IsNullOrEmpty(token))
+                return BadRequest("Token is required");
+
+            var result = await _authenticationServices.RevokeTokenAsync(token);
+            if (!result)
+                return BadRequest("Invalid or inactive token");
+
+            return Ok(new { message = "Token revoked successfully" });
+        }
+
+        // ============================================================
+        // 🔹 SECTION 3 : Password Reset (Forgot / Reset)
+        // ============================================================
+
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDTO dto)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var user = await _userManager.FindByEmailAsync(dto.Email!);
             if (user == null)
-                return BadRequest("Invalid Request");
+                return BadRequest("Invalid email");
 
             var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-
             var param = new Dictionary<string, string?>
             {
                 {"token", token},
-                {"email", forgotPassword.Email}
+                {"email", dto.Email}
             };
-            var callback = QueryHelpers.AddQueryString(forgotPassword.ClientUri!, param);
 
-            await _mailingService.SendMessageAsync(user.Email!, "Reset password", callback, null);
+            var callback = QueryHelpers.AddQueryString(dto.ClientUri!, param);
+            await _mailingService.SendMessageAsync(user.Email!, "Reset Password", callback, null);
 
-            return Ok();
+            return Ok(new { message = "Password reset link sent" });
         }
 
-        /// <summary>
-        /// Resets the user's password using the provided reset token and new password.
-        /// </summary>
-        /// <param name="resetPassword">The data transfer object containing the user's email, reset token, and new password.</param>
-        /// <returns>An <see cref="IActionResult"/> indicating the result of the operation. Returns 200 OK if the password is reset successfully, otherwise returns 400 BadRequest with the errors.</returns>
-        [HttpPost("resetPassword")]
-        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDTO resetPassword)
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDTO dto)
         {
             if (!ModelState.IsValid)
-                return BadRequest();
+                return BadRequest(ModelState);
 
-            var user = await _userManager.FindByEmailAsync(resetPassword.Email);
+            var user = await _userManager.FindByEmailAsync(dto.Email!);
             if (user == null)
-                return BadRequest("Invalid Request");
+                return BadRequest("Invalid request");
 
-            var result = await _userManager.ResetPasswordAsync(user, resetPassword.Token, resetPassword.Password!);
-
+            var result = await _userManager.ResetPasswordAsync(user, dto.Token!, dto.Password!);
             if (!result.Succeeded)
-            {
-                var errors = result.Errors.Select(x => x.Description);
-                return BadRequest(new { Errors = errors });
-            }
-            return Ok();
+                return BadRequest(result.Errors.Select(e => e.Description));
+
+            return Ok(new { message = "Password reset successful" });
         }
 
-        /// <summary>
-        /// Sets the refresh token in an HTTP-only cookie.
-        /// </summary>
-        /// <param name="refreshToken">The refresh token to store.</param>
-        /// <param name="expires">The expiration date and time of the refresh token.</param>
+        // ============================================================
+        // 🔹 SECTION 4 : Roles Management
+        // ============================================================
+
+        [HttpPost("add-role")]
+        public async Task<IActionResult> AddRole([FromBody] AddRoleDTO dto)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var result = await _authenticationServices.AddRoleToUserAsync(dto);
+            if (!string.IsNullOrEmpty(result))
+                return BadRequest(result);
+
+            return Ok(new { message = "Role added successfully" });
+        }
+
+        [HttpGet("roles")]
+        public async Task<IActionResult> GetAllRoles()
+        {
+            var roles = await _authenticationServices.GetAllRolesAsync();
+            return Ok(roles);
+        }
+
+        [HttpDelete("roles/{roleName}")]
+        public async Task<IActionResult> DeleteRole(string roleName)
+        {
+            var result = await _authenticationServices.DeleteRoleAsync(roleName);
+            return Ok(new { message = result });
+        }
+
+        // ============================================================
+        // 🔹 SECTION 5 : User Management
+        // ============================================================
+
+        [HttpGet("users")]
+        public async Task<IActionResult> GetAllUsers()
+        {
+            var users = await _authenticationServices.GetAllUsersAsync();
+            var result = users.Select(u => new
+            {
+                u.Id,
+                u.UserName,
+                u.Email,
+                u.PhoneNumber
+            });
+
+            return Ok(result);
+        }
+
+        [HttpGet("users/{id}")]
+        public async Task<IActionResult> GetUserById(string id)
+        {
+            var user = await _authenticationServices.GetUserByIdAsync(id);
+            if (user == null)
+                return NotFound("User not found");
+
+            return Ok(new
+            {
+                user.Id,
+                user.UserName,
+                user.Email,
+                user.PhoneNumber
+            });
+        }
+
+        [HttpPut("update/{id}")]
+        public async Task<IActionResult> UpdateUser([FromRoute] string id, [FromBody] UpdateUserDTO dto)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            dto.Id = id;
+            var result = await _authenticationServices.UpdateUserAsync(dto);
+
+            if (result.Contains("not found"))
+                return NotFound(new { message = result });
+
+            return Ok(new { message = result });
+        }
+
+
+        [HttpDelete("users/{id}")]
+        public async Task<IActionResult> DeleteUser(string id)
+        {
+            var result = await _authenticationServices.DeleteUserAsync(id);
+            if (result.Contains("not found"))
+                return NotFound(result);
+
+            return Ok(new { message = result });
+        }
+
+        // ============================================================
+        // 🔹 SECTION 6 : Helpers
+        // ============================================================
+
         private void SetRefreshToken(string refreshToken, DateTime expires)
         {
-            var cookieOption = new CookieOptions
+            var cookieOptions = new CookieOptions
             {
                 HttpOnly = true,
                 Secure = true,
                 Expires = expires
             };
-            Response.Cookies.Append("refreshToken", refreshToken, cookieOption);
+            Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
         }
     }
 }

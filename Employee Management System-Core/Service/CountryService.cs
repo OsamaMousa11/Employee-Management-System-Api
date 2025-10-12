@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Employee_Management_System_Core.Domain.Entites;
 using Employee_Management_System_Core.Domain.IRepositoryContract;
-using Employee_Management_System_Core.DTO.CountryDto;
+
 using Employee_Management_System_Core.DTO.CountryDTO;
 using Employee_Management_System_Core.Helper;
 using Employee_Management_System_Core.ServiceContract;
@@ -27,6 +27,7 @@ namespace Employee_Management_System_Core.Service
             ValidationHelper.ValidateModel(request);
 
             var CountryEntity = _mapper.Map<Country>(request);
+            CountryEntity.Id = Guid.NewGuid();
             var CreatedCountry = await _countryRepository.CreateAsync(CountryEntity);
             return _mapper.Map <CountryResponse>(CreatedCountry);
         }

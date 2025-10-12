@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Employee_Management_System_Core.DTO.CountryDto
+namespace Employee_Management_System_Core.DTO.CountryDTO
 {
     public class CountryResponse
     {

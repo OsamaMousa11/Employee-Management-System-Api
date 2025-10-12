@@ -26,7 +26,7 @@ namespace Employee_Management_System_Core.Service
             _repository= twonRepository;
 
         }
-        public  async Task<GeneralDepartmentResponse> CreateTwonAsync(TwonAddRequest? request)
+        public  async Task<TwonResponse> CreateTwonAsync(TwonAddRequest? request)
         {
             if (request == null)
                 throw new ArgumentNullException(nameof(request));
@@ -34,8 +34,9 @@ namespace Employee_Management_System_Core.Service
             ValidationHelper.ValidateModel(request);
 
             var TwonEntity = _mapper.Map<Town>(request);
+            TwonEntity.Id = Guid.NewGuid();
             var CreatedTwon = await _repository.CreateAsync(TwonEntity);
-            return _mapper.Map<GeneralDepartmentResponse>(CreatedTwon);
+            return _mapper.Map<TwonResponse>(CreatedTwon);
         }
 
 
@@ -46,33 +47,33 @@ namespace Employee_Management_System_Core.Service
             if (id == Guid.Empty)
                 throw new ArgumentNullException(nameof(id));
 
-            var city = await _repository.GetByIdAsync(id);
-            if (city == null)
+            var Town = await _repository.GetByIdAsync(id);
+            if (Town == null)
                 return false;
 
-            await _repository.DeleteAsync(city);
+            await _repository.DeleteAsync(Town);
             return true;
         }
 
-        public async Task<List<GeneralDepartmentResponse>> GetAllTwonsAsync()
+        public async Task<List<TwonResponse>> GetAllTwonsAsync()
         {
             var Twons = await _repository.GetAllAsync();
             if (Twons.Count == 0)
-                return new List<GeneralDepartmentResponse>();
-            return _mapper.Map<List<GeneralDepartmentResponse>>(Twons);
+                return new List<TwonResponse>();
+            return _mapper.Map<List<TwonResponse>>(Twons);
         }
 
-        public  async Task<GeneralDepartmentResponse?> GetTwonByIdAsync(Guid id)
+        public  async Task<TwonResponse?> GetTwonByIdAsync(Guid id)
         {
             if (id == Guid.Empty)
                 throw new ArgumentNullException(nameof(id));
             var city = await _repository.GetByIdAsync(id);
             if (city == null)
                 return null;
-            return _mapper.Map<GeneralDepartmentResponse>(city);
+            return _mapper.Map<TwonResponse>(city);
         }
 
-        public async Task<GeneralDepartmentResponse> UpdateTwonAsync(TwonUpdateRequest? Updaterequest)
+        public async Task<TwonResponse> UpdateTwonAsync(TwonUpdateRequest? Updaterequest)
         {
             if (Updaterequest == null)
                 throw new ArgumentNullException(nameof(Updaterequest));
@@ -85,7 +86,7 @@ namespace Employee_Management_System_Core.Service
 
             _mapper.Map(Updaterequest, existingCity);
             var updatedCity = await _repository.UpdateAsync(existingCity);
-            return _mapper.Map<GeneralDepartmentResponse>(updatedCity);
+            return _mapper.Map<TwonResponse>(updatedCity);
         }
     }
 }

@@ -29,6 +29,7 @@ namespace Employee_Management_System_Core.Service
             ValidationHelper.ValidateModel(request);
 
             var branchEntity =   _mapper.Map<Branch>(request);
+            branchEntity.Id = Guid.NewGuid();
             var  CreatedBranch= await _branchRepository.CreateAsync(branchEntity);
             return _mapper.Map<BranchResponse>(CreatedBranch);
         }

@@ -1,26 +1,25 @@
 ﻿using AutoMapper;
 using Employee_Management_System_Core.Domain.Entites;
 using Employee_Management_System_Core.DTO.CityDTO;
-using Employee_Management_System_Core.DTO.CountryDto;
+
 using Employee_Management_System_Core.DTO.CountryDTO;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+
 
 namespace Employee_Management_System_Core.MappingProfile
 {
     public class CountryConfig:Profile
     {
         public CountryConfig() {
-            // Add
-            CreateMap<CountryAddRequest, Country>();
+        
+            CreateMap<CountryAddRequest, Country>()
+                .ForMember(dest => dest.Cities, opt => opt.Ignore()); 
 
-            // Update
-            CreateMap<CountryUpdateRequest, Country>();
+          
+            CreateMap<CountryUpdateRequest, Country>()
+                .ForMember(dest => dest.Cities, opt => opt.Ignore()); 
 
-            // Response
+            
             CreateMap<Country, CountryResponse>();
         }
     }

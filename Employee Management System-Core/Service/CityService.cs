@@ -32,6 +32,7 @@ namespace Employee_Management_System_Core.Service
             ValidationHelper.ValidateModel(request);
 
             var CityEntity = _mapper.Map<City>(request);
+            CityEntity.Id = Guid.NewGuid();
             var CreatedCity = await _cityRepository.CreateAsync(CityEntity);
             return _mapper.Map<CityResponse>(CreatedCity);
         }

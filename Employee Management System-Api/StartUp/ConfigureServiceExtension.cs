@@ -1,9 +1,12 @@
 ﻿using Employee_Management_System_Core.Domain.IdentityEntites;
+using Employee_Management_System_Core.Domain.IRepositoryContract;
 using Employee_Management_System_Core.DTO;
 using Employee_Management_System_Core.DTO.AuthenticationDTO;
+using Employee_Management_System_Core.MappingProfile;
 using Employee_Management_System_Core.Service;
 using Employee_Management_System_Core.ServiceContract;
 using Employee_Management_System_infrastraction.Data;
+using Employee_Management_System_infrastraction.Repositoies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -74,15 +77,33 @@ namespace Employee_Management_System_Api.StartUp
             Services.Configure<JwtDTO>(Configuration.GetSection("JWT"));
             Services.Configure<MailSettings>(Configuration.GetSection("MailSettings"));
             Services.AddTransient<IMailingService, MailingService>();
-            Services.AddScoped<IAuthenticationServices, AuthenticationServices>();
 
-            Services.AddAutoMapper(typeof(Program));
+            Services.AddScoped<IEmployeeService, EmployeeService>();
+            Services.AddScoped<IBranchService, BranchService>();
+            Services.AddScoped<ITwonService, TownService>();
+            Services.AddScoped<ICityService, CityService >();
+            Services.AddScoped<IDepartmentService,DepartmentService >();
+            Services.AddScoped<IGenealDepartmentService,GeneralDepartmentService >();
+            Services.AddScoped<ICountryService, CountryService>();
+
+    
+
+            Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+            Services.AddScoped<IBranchRepository, BranchRepository>();
+            Services.AddScoped<ITwonRepository,TwonReposotry>();
+            Services.AddScoped<ICityRepository,CityRepository>();
+            Services.AddScoped<IDepartmentRepository,DepartmentRepository>();
+            Services.AddScoped<IGenealDepartment, GeneralDepartmentRepository>();
+            Services.AddScoped<ICountryRepository,CountryRepository>();
+
+
+            Services.AddAutoMapper(typeof(EmployeeConfig).Assembly);
             Services.AddEndpointsApiExplorer();
             Services.AddSwaggerGen(c =>
             {
                 c.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
                 {
-                    Title = "State Web API",
+                    Title = "Employee Management ",
                     Version = "v1",
                     Description = "Employee Management API"
                 });

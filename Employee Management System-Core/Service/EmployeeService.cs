@@ -28,7 +28,8 @@ namespace Employee_Management_System_Core.Service
                 ValidationHelper.ValidateModel(request);
 
                 var employeeEntity = _mapper.Map<Employee>(request);
-                var created = await _employeeRepository.CreateAsync(employeeEntity);
+            employeeEntity.Id = Guid.NewGuid();
+            var created = await _employeeRepository.CreateAsync(employeeEntity);
                 return _mapper.Map<EmployeeResponse>(created);
             }
 
