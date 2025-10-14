@@ -17,6 +17,7 @@ namespace Employee_Management_System_Core.ServiceContract
         Task<CountryResponse?> GetCountyByIdAsync(Guid id);
         Task<List<CountryResponse>> GetAllCountriesAsync();
         Task<CountryResponse> UpdateCountryAsync(CountryUpdateRequest? Updaterequest);
+        Task<bool> CheckNameExistsAsync(string name);
         Task<bool> DeleteCountryAsync(Guid id);
     }
 }

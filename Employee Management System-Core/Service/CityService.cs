@@ -24,6 +24,17 @@ namespace Employee_Management_System_Core.Service
             _cityRepository = cityRepository;
             _mapper = mapper;
         }
+
+        public  async Task<bool> CheckNameExistsAsync(string name)
+        {
+        
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Name cannot be null or empty.", nameof(name));
+
+            return await _cityRepository.ExistsAsync(x => x.name.ToLower() == name.ToLower());
+        
+        }
+
         public  async Task<CityResponse> CreateCityAsync(CityAddRequest? request)
         {
             if (request == null)

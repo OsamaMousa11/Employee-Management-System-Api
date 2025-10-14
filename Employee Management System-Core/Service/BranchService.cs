@@ -21,6 +21,14 @@ namespace Employee_Management_System_Core.Service
 
         }
 
+        public async Task<bool> CheckNameExistsAsync(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Name cannot be null or empty.", nameof(name));
+
+            return await _branchRepository.ExistsAsync(x => x.name.ToLower() == name.ToLower());
+        }
+
         public async Task<BranchResponse> CreateBranchAsync(BranchAddRequest request)
         {
             if (request == null)
@@ -68,15 +76,6 @@ namespace Employee_Management_System_Core.Service
 
         }
 
-        public  async  Task<BranchResponse?> GetByNameAsync(string name)
-        {
-            if (string.IsNullOrWhiteSpace(name))
-                throw new ArgumentException("Branch name cannot be null or empty.", nameof(name));
-            var branch= await _branchRepository.GetByNameAsync(name);
-            if(branch==null)
-                return null;
-            return _mapper.Map<BranchResponse>(branch);
-        }
 
         public async Task<BranchResponse> UpdateBranchAsync(BranchUpdateRequest Updaterequest)
         {

@@ -10,6 +10,7 @@ using Employee_Management_System_Core.DTO.TwonDto;
 using Employee_Management_System_Core.Helper;
 using Employee_Management_System_Core.ServiceContract;
 using Employee_Management_System_Core.DTO.GeneralDepartmentDTO;
+using System.Web.Mvc;
 
 
 
@@ -87,6 +88,15 @@ namespace Employee_Management_System_Core.Service
             _mapper.Map(Updaterequest, existingCity);
             var updatedCity = await _repository.UpdateAsync(existingCity);
             return _mapper.Map<TwonResponse>(updatedCity);
+        }
+      
+
+        public async Task<bool> CheckNameExistsAsync(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Name cannot be null or empty.", nameof(name));
+
+            return await _repository.ExistsAsync(x => x.name.ToLower() == name.ToLower());
         }
     }
 }

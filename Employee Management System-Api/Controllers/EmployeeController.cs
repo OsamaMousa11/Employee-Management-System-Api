@@ -1,4 +1,5 @@
 ﻿using Employee_Management_System_Core.DTO.EmployeeDTO;
+using Employee_Management_System_Core.Service;
 using Employee_Management_System_Core.ServiceContract;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +12,13 @@ namespace Employee_Management_System_Api.Controllers
     {
         private readonly ILogger<EmployeeController> _logger;
         private readonly IEmployeeService _employeeService;
+        private readonly IEmployeeExportService _employeeExportService;
 
-        public EmployeeController(ILogger<EmployeeController> logger , IEmployeeService employeeService)
+        public EmployeeController(ILogger<EmployeeController> logger , IEmployeeService employeeService , IEmployeeExportService employeeExportService)
         {
             _logger = logger;
             _employeeService = employeeService;
+            _employeeExportService = employeeExportService;
         }
 
         [HttpGet("GetEmployees")]
@@ -131,6 +134,81 @@ namespace Employee_Management_System_Api.Controllers
                 return StatusCode(500, "An unexpected error occurred.");
             }
         }
+        [HttpGet("CheckNameExists")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> CheckNameExists([FromQuery] string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return BadRequest(new { Message = "Name  is required." });
+
+            try
+            {
+                var exists = await _employeeService.CheckNameExistsAsync(name.Trim());
+
+                return Ok(new
+                {
+                    Name = name.Trim(),
+                    Exists = exists,
+                    Message = exists ? "Name already exists." : "Name is available."
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking employee name existence.");
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { Message = "An unexpected error occurred." });
+            }
+        }
+
+
+
+
+
+        /////////
+        ///
+        [HttpGet("ExportEmployees")]
+        public async Task<IActionResult> ExportEmployees([FromQuery] string format = "pdf")
+        {
+            var employees = await _employeeService.GetAllEmployeesAsync();
+
+            if (employees == null || !employees.Any())
+                return NotFound("No employees found.");
+
+            byte[] fileBytes;
+            string contentType;
+            string fileName;
+
+            format = format.ToLower();
+
+            switch (format)
+            {
+                case "excel":
+                case "xlsx":
+                    fileBytes = await _employeeExportService.ExportEmployeesToExcelAsync(employees);
+                    contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                    fileName = "Employees.xlsx";
+                    break;
+
+                case "csv":
+                    fileBytes = await _employeeExportService.ExportEmployeesToCsvAsync(employees);
+                    contentType = "text/csv";
+                    fileName = "Employees.csv";
+                    break;
+
+                default:
+                    fileBytes = await _employeeExportService.ExportEmployeesToPdfAsync(employees);
+                    contentType = "application/pdf";
+                    fileName = "Employees.pdf";
+                    break;
+            }
+
+            return File(fileBytes, contentType, fileName);
+        }
+
+
+
+
 
     }
 }

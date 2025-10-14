@@ -2,6 +2,7 @@
 using Employee_Management_System_Core.Domain.IRepositoryContract;
 using Employee_Management_System_infrastraction.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace Employee_Management_System_infrastraction.Repositoies
 {
@@ -34,18 +35,8 @@ namespace Employee_Management_System_infrastraction.Repositoies
             return true;
         }
 
-        public async Task<bool> DeleteByIdAsync(Guid id)
-        {
-            var entity = await _dbSet.FindAsync(id);
-            if (entity == null)
-                return false;
 
-            _dbSet.Remove(entity);
-            await SaveAsync();
-            return true;
-        }
 
-       
 
         public async Task<T> UpdateAsync(T model)
         {
@@ -64,5 +55,11 @@ namespace Employee_Management_System_infrastraction.Repositoies
         {
             await _db.SaveChangesAsync();
         }
+
+        public  async Task<bool> ExistsAsync(Expression<Func<T, bool>> predicate)
+        {
+            return await _dbSet.AnyAsync(predicate);
+        }
     }
-}
+ }
+

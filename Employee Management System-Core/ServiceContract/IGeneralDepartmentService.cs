@@ -1,4 +1,5 @@
-﻿using Employee_Management_System_Core.DTO.GeneralDepartmentDTO;
+﻿using Employee_Management_System_Core.DTO.BranchsDto;
+using Employee_Management_System_Core.DTO.GeneralDepartmentDTO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,6 +14,7 @@ namespace Employee_Management_System_Core.ServiceContract
         Task<GeneralDepartmentResponse?> GetGeneralDepartmentyIdAsync(Guid id);
         Task<List<GeneralDepartmentResponse>> GetAllGeneralDepartmentAsync();
         Task<GeneralDepartmentResponse> UpdateGeneralDepartmentAsync(GeneralDepartmentUpdateRequest? Updaterequest);
+        Task<bool> CheckNameExistsAsync(string name);
         Task<bool> DeleteGeneralDepartmentAsync(Guid id);
     }
 }

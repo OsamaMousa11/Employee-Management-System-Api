@@ -1,4 +1,5 @@
-﻿using Employee_Management_System_Core.DTO.CityDTO;
+﻿using Employee_Management_System_Core.DTO.BranchsDto;
+using Employee_Management_System_Core.DTO.CityDTO;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,6 +14,7 @@ namespace Employee_Management_System_Core.ServiceContract
         Task<CityResponse?> GetCityByIdAsync(Guid id);
         Task<List<CityResponse>> GetAllCitiedAsync();
         Task<CityResponse> UpdateCityAsync(CityUpdateRequest? Updaterequest);
+        Task<bool> CheckNameExistsAsync(string name);
         Task<bool> DeleteCityAsync(Guid id);
     }
 }

@@ -80,5 +80,12 @@ namespace Employee_Management_System_Core.Service
             var updatedCountry = await _countryRepository.UpdateAsync(existingCountry);
             return _mapper.Map<CountryResponse>(updatedCountry);
         }
+        public async Task<bool> CheckNameExistsAsync(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Name cannot be null or empty.", nameof(name));
+
+            return await _countryRepository.ExistsAsync(x => x.name.ToLower() == name.ToLower());
+        }
     }
 }

@@ -18,6 +18,7 @@ namespace Employee_Management_System_Core.ServiceContract
         Task<TwonResponse?> GetTwonByIdAsync(Guid id);
         Task<List<TwonResponse>> GetAllTwonsAsync();
         Task<TwonResponse> UpdateTwonAsync(TwonUpdateRequest? Updaterequest);
+        Task<bool> CheckNameExistsAsync(string name);
         Task<bool> DeleteTwonAsync(Guid id);
     }
 }

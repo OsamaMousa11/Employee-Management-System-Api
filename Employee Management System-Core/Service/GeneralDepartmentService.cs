@@ -25,6 +25,13 @@ namespace Employee_Management_System_Core.Service
             _generalDepartmentRepository=generalDepartmentRepository;
         }
 
+        public async  Task<bool> CheckNameExistsAsync(string name)
+        {
+            if(string.IsNullOrWhiteSpace(name))
+                throw new ArgumentNullException(nameof(name));
+            return await _generalDepartmentRepository.ExistsAsync(x => x.name.ToLower() == name.ToLower());
+        }
+
         public async Task<GeneralDepartmentResponse> CreateGeneralDepartmentAsync(GeneralDepartmentAddRequest? request)
         {
             if (request == null)

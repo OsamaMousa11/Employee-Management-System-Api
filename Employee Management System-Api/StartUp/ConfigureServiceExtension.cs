@@ -79,6 +79,7 @@ namespace Employee_Management_System_Api.StartUp
             Services.AddTransient<IMailingService, MailingService>();
 
             Services.AddScoped<IEmployeeService, EmployeeService>();
+            Services.AddScoped<IEmployeeExportService, EmployeeExportService>();
             Services.AddScoped<IBranchService, BranchService>();
             Services.AddScoped<ITwonService, TownService>();
             Services.AddScoped<ICityService, CityService >();
@@ -86,8 +87,8 @@ namespace Employee_Management_System_Api.StartUp
             Services.AddScoped<IGenealDepartmentService,GeneralDepartmentService >();
             Services.AddScoped<ICountryService, CountryService>();
 
-    
 
+            
             Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             Services.AddScoped<IBranchRepository, BranchRepository>();
             Services.AddScoped<ITwonRepository,TwonReposotry>();

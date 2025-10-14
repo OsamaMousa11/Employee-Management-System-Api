@@ -1,4 +1,5 @@
-﻿using Employee_Management_System_Core.DTO.CityDTO;
+﻿using Employee_Management_System_Core.DTO.BranchsDto;
+using Employee_Management_System_Core.DTO.CityDTO;
 using Employee_Management_System_Core.DTO.DepartmentDTO;
 using Employee_Management_System_Core.DTO.GeneralDepartmentDTO;
 using System;
@@ -11,10 +12,11 @@ namespace Employee_Management_System_Core.ServiceContract
 {
     public interface IDepartmentService
     {
-        Task<DepartmentResponse> CreateDepartmentAsync(GeneralDepartmentAddRequest? request);
+        Task<DepartmentResponse> CreateDepartmentAsync(DepartmentAddRequest? request);
         Task<DepartmentResponse?> GetDepartmentyIdAsync(Guid id);
         Task<List<DepartmentResponse>> GetAllDepartmentAsync();
-        Task<DepartmentResponse> UpdateDepartmentAsync(GeneralDepartmentUpdateRequest? Updaterequest);
+        Task<DepartmentResponse> UpdateDepartmentAsync(DepartmentUpdateRequest? Updaterequest);
+        Task<bool> CheckNameExistsAsync(string name);
         Task<bool> DeleteDepartmentAsync(Guid id);
     }
 }

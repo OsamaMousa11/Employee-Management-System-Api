@@ -18,7 +18,16 @@ namespace Employee_Management_System_Core.Service
             _mapper=mapper;
           _departmentRepository=departmentRepository;
         }
-        public  async Task<DepartmentResponse> CreateDepartmentAsync(GeneralDepartmentAddRequest? request)
+
+        public async Task<bool> CheckNameExistsAsync(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Name cannot be null or empty.", nameof(name));
+
+            return await _departmentRepository.ExistsAsync(x => x.name.ToLower() == name.ToLower());
+        }
+
+        public  async Task<DepartmentResponse> CreateDepartmentAsync(DepartmentAddRequest? request)
         {
             if (request == null)
                 throw new ArgumentNullException(nameof(request));
@@ -62,7 +71,7 @@ namespace Employee_Management_System_Core.Service
             return _mapper.Map<DepartmentResponse>(Departments);
         }
 
-        public  async Task<DepartmentResponse> UpdateDepartmentAsync(GeneralDepartmentUpdateRequest? Updaterequest)
+        public  async Task<DepartmentResponse> UpdateDepartmentAsync(DepartmentUpdateRequest? Updaterequest)
         {
             if (Updaterequest == null)
                 throw new ArgumentNullException(nameof(Updaterequest));

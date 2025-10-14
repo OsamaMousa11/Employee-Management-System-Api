@@ -85,7 +85,13 @@ namespace Employee_Management_System_Core.Service
                 return true;
             }
 
-       
+        public async  Task<bool> CheckNameExistsAsync(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                throw new ArgumentException("Name cannot be null or empty.", nameof(name));
+
+            return await _employeeRepository.ExistsAsync( x=> x.name.ToLower() == name.ToLower());
+        }
     }
     }
 

@@ -1,5 +1,6 @@
 ﻿
 using Employee_Management_System_Core.DTO.CountryDTO;
+using Employee_Management_System_Core.Service;
 using Employee_Management_System_Core.ServiceContract;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -133,6 +134,35 @@ namespace Employee_Management_System_Api.Controllers
                 return StatusCode(500, "An unexpected error occurred.");
             }
         }
+
+
+        [HttpGet("CheckNameExists")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> CheckNameExists([FromQuery] string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return BadRequest(new { Message = "Name  is required." });
+
+            try
+            {
+                var exists = await _countryService.CheckNameExistsAsync(name.Trim());
+
+                return Ok(new
+                {
+                    Name = name.Trim(),
+                    Exists = exists,
+                    Message = exists ? "Name already exists." : "Name is available."
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error checking employee name existence.");
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new { Message = "An unexpected error occurred." });
+            }
+        }
+
 
 
 

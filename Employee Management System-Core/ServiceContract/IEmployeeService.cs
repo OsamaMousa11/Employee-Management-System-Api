@@ -1,4 +1,5 @@
-﻿using Employee_Management_System_Core.DTO.DepartmentDTO;
+﻿using Employee_Management_System_Core.DTO.BranchsDto;
+using Employee_Management_System_Core.DTO.DepartmentDTO;
 using Employee_Management_System_Core.DTO.EmployeeDTO;
 using Employee_Management_System_Core.DTO.GeneralDepartmentDTO;
 using System;
@@ -16,6 +17,7 @@ namespace Employee_Management_System_Core.ServiceContract
 
         Task<List<EmployeeResponse>> GetAllEmployeesAsync();
         Task<EmployeeResponse?> UpdateEmployeeAsync(EmployeeUpdateRequest? request);
+        Task<bool> CheckNameExistsAsync(string name);
         Task<bool> DeleteEmployeeAsync(Guid id);
     }
 }
